@@ -4,7 +4,7 @@
 </style>
 <canvas id=paint width=1920 height=1080></canvas><canvas id=marks width=1920 height=1080></canvas>
 <header><b>SPRAY.</b><small>WALL / 01</small><span id=status>Connecting…</span><button id=join>Pair phone</button><button id=save>Save PNG</button><button id=wipe>Clear</button><button id=full>Fullscreen ↗</button></header>
-<aside id=panel><h2>Scan to spray</h2><img id="code" hidden><strong id="pair">Creating a room…</strong><p>Open in Safari. Choose Motion or Touch on your phone.</p></aside>
+<aside id=panel><h2>Scan to spray</h2><a id="controller" target="_blank" rel="noopener" aria-label="Open controller"><img id="code" hidden></a><strong id="pair">Creating a room…</strong><p>Open in Safari. Choose Motion or Touch on your phone.</p></aside>
 <footer><input id=palette type=color value="#cdff38"><input id=size type=range min=6 max=145 value=48><button id=brush>Mist</button><button id=hide>Hide controls · H</button></footer><button id=exit>Menu</button>
 <script src="qrcode.js"></script><script src="peerjs.min.js"></script><script>
 const g=paint.getContext('2d'),m=marks.getContext('2d'),people=new Map(),names=['Mist','Solid','Splatter'],drops=[]
@@ -47,7 +47,7 @@ function count(){document.getElementById('status').textContent=online?'●  '+(p
 let peer=new Peer('spray-'+crypto.randomUUID()),seq=0
 peer.on('open',id=>{
  online=true;count()
- let q=qrcode(0,'M');q.addData(location.origin+'/can.html#'+id);q.make()
+ let q=qrcode(0,'M');controller.href=location.origin+'/can.html#'+id;q.addData(controller.href);q.make()
  code.src=q.createDataURL(7,28);code.hidden=false;pair.textContent='Scan with your iPhone camera'
 })
 peer.on('disconnected',()=>{online=false;count();setTimeout(()=>{if(!peer.destroyed&&peer.disconnected)peer.reconnect()},1700)})
@@ -75,3 +75,4 @@ full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.d
 hide.onclick=exit.onclick=()=>document.body.classList.toggle('clean')
 onkeydown=e=>{if(e.key.toLowerCase()==='h')hide.click()}
 </script></html>
+
