@@ -19,7 +19,7 @@ body{gap:10px;padding:14px 18px max(14px,env(safe-area-inset-bottom));min-height
 #gate p{max-width:290px;margin:15px auto;color:#cbccd1;line-height:1.6}
 @media(max-height:670px){body{gap:6px}button{padding:9px 2px}}
 </style>
-<div id="gate" style="position:fixed;inset:0;background:#101113;z-index:2;display:grid;place-items:center;text-align:center"><div><p>Shake before each stroke.<br>Allow motion for physical shaking, or use the Shake button. Start also enables sound.</p><button id="startAudio" style="width:220px;background:#cdff38;color:black;font-size:18px">Start</button></div></div><header><span id=state>Connecting…</span><button id="sound" style="flex:none;padding:10px">Sound on</button></header>
+<div id="gate" style="position:fixed;inset:0;background:#101113;z-index:2;display:grid;place-items:center;text-align:center"><div><p>Shake once to start. Shake again when empty.<br>Allow motion for physical shaking, or use the Shake button. Start also enables sound.</p><button id="startAudio" style="width:220px;background:#cdff38;color:black;font-size:18px">Start</button></div></div><header><span id=state>Connecting…</span><button id="sound" style="flex:none;padding:10px">Sound on</button></header>
 <section><button id=finger class=active>Touch</button><button id=gyro>Motion</button><button id=center>Recenter</button></section>
 <div id=hint>Drag across the pad to paint</div>
 <div id=pad><canvas id=canView></canvas><span id=label>Shake to start</span><i id=cursor></i></div>
@@ -29,7 +29,7 @@ body{gap:10px;padding:14px 18px max(14px,env(safe-area-inset-bottom));min-height
 <section>Size <input type=range id=radius min=6 max=145 value=20><span id=num>20</span></section>
 <script src="peerjs.min.js"></script><script>
 let ws,a={x:.5,y:.5,c:'#cdff38',r:20,b:0,p:false},aim=false,base=null,ac,noise,vol,lastShake=0,pointer=null
-let active=!document.hidden,started=false,charged=false,pressure=0,begin=0,kick=-1000,tilt=0
+let active=!document.hidden,started=false,pressure=0,emptyAt=0,kick=-1000,tilt=0
 function send(){a.visible=active&&!document.hidden&&started;a.power=pressure;cursor.style.left=a.x*100+'%';cursor.style.top=a.y*100+'%';if(ws?.open&&ws.bufferSize<4)ws.send({...a})}
 
 const room=location.hash.slice(1),peer=new Peer()
@@ -70,14 +70,14 @@ function audio(){
  try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();let buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);let data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  noise=ac.createBufferSource();noise.buffer=buf;noise.loop=true;vol=ac.createGain();vol.gain.value=0;noise.connect(vol).connect(ac.destination);noise.start()}ac.resume()}catch{}}
 function refresh(){
- const pct=Math.round(100*pressure)
+ const pct=Math.ceil(100*pressure)
  level.textContent=pct+'%';fill.style.width=pct+'%'
- label.textContent=a.p?(pct<20?'Low pressure':'Painting'):charged?(aim?'Hold to spray':'Drag to paint'):'Shake before painting'
+ label.textContent=a.p?(pct<20?'Low pressure':'Painting'):pressure>0?(aim?'Hold to spray':'Drag to paint'):'Shake before painting'
  if(vol)vol.gain.value=a.p&&!muted?.065*pressure:0
 }
 function shake(){
  if(!started||!active||a.p||document.hidden||performance.now()-kick<330)return
- kick=performance.now();charged=true;pressure=1;refresh();send()
+ kick=performance.now();pressure=1;refresh();send()
  if(!ac||muted)return
  for(let i=0;i<3;i++){let t=ac.currentTime+i*.055,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=900+Math.random()*900;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.04);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.05)}}
 pump.onclick=()=>{audio();shake()}
@@ -89,20 +89,21 @@ window.addEventListener('devicemotion',e=>{
  if(previous&&now-previous.t<180&&Math.hypot(v.x-previous.x,v.y-previous.y,v.z-previous.z)>9)shake()
  previous={x:v.x,y:v.y,z:v.z,t:now}
 })
+function remaining(){return Math.max(0,(emptyAt-performance.now())/9000)}
 function drain(){
  if(!a.p)return
- pressure=Math.max(0,1-(performance.now()-begin)/9000)
+ pressure=remaining()
  if(!pressure){stop();return}
  refresh();send()
 }
 setInterval(drain,40)
 refresh()
-function stop(){if(a.p){charged=false;pressure=0;kick=-1000}pointer=null;a.p=false;refresh();pad.classList.remove('down');if(vol)vol.gain.value=0;send()}
+function stop(){if(a.p)pressure=remaining();pointer=null;a.p=false;refresh();pad.classList.remove('down');if(vol)vol.gain.value=0;send()}
 const clamp=x=>Math.min(1,Math.max(0,x))
 function move(e){if(e.pointerId!==pointer)return;if(!aim){let d=pad.getBoundingClientRect();a.x=clamp((e.clientX-d.left)/d.width);a.y=clamp((e.clientY-d.top)/d.height)}send()}
 pad.onpointerdown=e=>{if(pointer!==null||!started)return;active=true
- if(!charged){pump.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],300);return}
- begin=performance.now();pointer=e.pointerId;pad.setPointerCapture(pointer);audio();if(vol&&!muted)vol.gain.value=.065;a.p=true;refresh();pad.classList.add('down');move(e)}
+ if(!pressure){pump.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],300);return}
+ emptyAt=performance.now()+pressure*9000;pointer=e.pointerId;pad.setPointerCapture(pointer);audio();if(vol&&!muted)vol.gain.value=.065;a.p=true;refresh();pad.classList.add('down');move(e)}
 pad.onpointermove=move;pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=stop
 function setAim(v){stop();aim=v;base=null;finger.classList.toggle('active',!v);gyro.classList.toggle('active',v);refresh();hint.textContent=v?'Aim the back of your phone at the wall. Turn your wrist to move.':'Drag across the pad to paint'}
 finger.onclick=()=>setAim(false);center.onclick=()=>{base=null;a.x=a.y=.5;send()}
