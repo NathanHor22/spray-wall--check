@@ -1,0 +1,54 @@
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/barlow-semi-condensed-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/barlow-semi-condensed-800.woff2") format("woff2");
+}
+
+:root {
+  --wall: #1d1f24;
+  --plate: #0d0e10;
+  --plate-lit: #2b2e35;
+  --edge: #4a4e57;
+  --paper: #f4f3ee;
+  --dim: #b9bcc4;
+  --lime: #cdff38;
+  --radius: 8px;
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--paper);
+  font: 600 16px/1.35 "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+}
+
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; line-height: 1.05; }
+
+button, .button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--plate);
+  color: var(--paper);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:active, .button:active { background: var(--plate-lit); }
+@media (hover: hover) {
+  button:hover, .button:hover { border-color: var(--paper); }
+}
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+[hidden] { display: none !important; }

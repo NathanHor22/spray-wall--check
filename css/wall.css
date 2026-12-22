@@ -1,0 +1,74 @@
+body { height: 100dvh; overflow: hidden; }
+
+body > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Invitation: shown until someone joins or paints. */
+#invitation, #intro { transition: opacity .5s; }
+body:not(.inviting) :is(#invitation, #intro) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+
+#intro { position: fixed; left: 7vw; top: 75vh; font-size: clamp(18px, 2vw, 40px); }
+#intro h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Join card: large beside the invitation, then docked in the corner. */
+#panel {
+  position: fixed;
+  z-index: 5;
+  right: 2vw;
+  bottom: 3vh;
+  width: clamp(152px, var(--qr, 12vw), min(60vh, 55vw));
+  padding-bottom: 12px;
+  border-radius: 2px;
+  background: #fff;
+  color: #101113;
+  text-align: center;
+  box-shadow: 0 6px 28px #0009;
+  pointer-events: none;
+  transition: right .5s cubic-bezier(.3, 0, .1, 1), bottom .5s cubic-bezier(.3, 0, .1, 1), width .5s cubic-bezier(.3, 0, .1, 1), rotate .5s cubic-bezier(.3, 0, .1, 1);
+}
+/* Tape holding the poster up. */
+#panel::before, #panel::after { content: ""; position: absolute; top: -8px; width: 22%; height: clamp(12px, 9%, 22px); background: #d9d3b8d9; }
+#panel::before { left: -10%; rotate: -32deg; }
+#panel::after { right: -10%; rotate: 32deg; }
+.inviting #panel { rotate: 1.5deg; right: 7vw; bottom: 22vh; width: min(56vh, 30vw); }
+.inviting #pair { font-size: clamp(18px, 1.8vw, 36px); }
+#code { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; }
+#pair { display: block; padding: 0 10px; font-size: clamp(16px, 1.3vw, 26px); font-weight: 800; line-height: 1.2; }
+#code[hidden] + #pair { padding-top: 14px; }
+
+#players { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 8px 0 0; padding: 0 10px; list-style: none; }
+#players li { font-size: 15px; line-height: 1.1; }
+#players canvas { display: block; width: 28px; height: 62px; }
+
+/* Controls fade while the mouse is still, so a projected wall stays clean. */
+#tools { position: fixed; z-index: 6; left: 2vw; bottom: 3vh; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100vw - 4vw - 190px); transition: opacity .25s; }
+#tools label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--plate); }
+#tools input { width: 96px; accent-color: var(--lime); }
+.idle #tools:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+.idle { cursor: none; }
+kbd { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--plate-lit); color: var(--dim); font: inherit; font-size: 14px; }
+
+#exit { display: none; position: fixed; z-index: 6; left: 2vw; bottom: 3vh; transition: opacity .25s; }
+.clean #tools { display: none; }
+.clean #exit { display: block; }
+.clean.idle #exit:not(:focus-visible) { opacity: 0; }
+
+dialog { width: min(420px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--edge); border-radius: 12px; background: var(--plate); color: var(--paper); }
+dialog::backdrop { background: #000a; }
+dialog h2 { font-size: 28px; }
+dialog p { margin: 8px 0 20px; color: var(--dim); font-size: 18px; }
+dialog div { display: flex; gap: 8px; }
+dialog button { flex: 1; }
+.danger { border-color: #ff495d; background: #ff495d; color: #101113; }
+.danger:active { background: #ff7382; }
+
+/* A wall opened on a phone or portrait screen: real text replaces the stretched lettering. */
+@media (max-aspect-ratio: 1/1) {
+  #invitation { display: none; }
+  #intro { left: 6vw; right: 6vw; top: 8vh; text-align: center; text-wrap: balance; }
+  #intro h1 { position: static; width: auto; height: auto; clip-path: none; font-size: 56px; color: var(--lime); }
+  .inviting #panel { right: 20vw; bottom: 34vh; width: 60vw; }
+  .inviting #tools { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; }
+}

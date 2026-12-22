@@ -1,103 +1,57 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Wall</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#111214;color:white;font:14px Arial,sans-serif;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-header,footer{position:fixed;left:2vw;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header{top:3vh;right:2vw}footer{bottom:3vh;max-width:60vw}
-button,label{color:white;background:#27282c;padding:12px 16px;border:none;border-radius:24px;font-weight:bold;font-size:13px}
-button{cursor:pointer}button:hover{background:#cdff38;color:#111}
-label{display:flex;gap:10px;align-items:center}input{accent-color:#cdff38;width:105px}
-#full{margin-left:auto}
-.clean header,.clean footer,#exit,[hidden]{display:none!important}
-.clean #exit{display:block!important;position:fixed;left:2vw;bottom:3vh;opacity:.18}
-.clean #exit:hover,.clean #exit:focus{opacity:1}
-#panel{position:fixed;z-index:5;bottom:3vh;right:2vw;width:clamp(152px,var(--qr,12vw),min(60vh,55vw));background:#fff;color:#111214;border-radius:16px;overflow:hidden;text-align:center;box-shadow:0 4px 24px #0006,0 0 0 2px #111214;pointer-events:none;padding-bottom:12px}
-#code{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
-#pair{display:block;font-size:clamp(12px,1vw,18px);letter-spacing:.09em;font-weight:900;padding:0 6px}
-#code[hidden]+#pair{padding-top:16px}
-#players{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;font-size:12px;color:#414448;font-weight:600}
-#players:before{content:'';width:8px;height:8px;border-radius:50%;background:#efa616}
-#players.live:before{background:#12ac56}
-</style>
-<canvas id=paint width=1920 height=1080></canvas><canvas id=marks width=1920 height=1080></canvas>
-<header><button id=join>Hide QR · Q</button><button id=copyLink hidden>Copy phone link</button><button id=save>Save PNG</button><button id=wipe>Clear</button><button id=full>Fullscreen ↗</button></header>
-<aside id=panel><img id=code alt="Scan to join the wall" hidden><strong id=pair>Creating room…</strong><span id=players>Connecting…</span></aside>
-<footer><button id=hide>Hide controls · H</button><label>QR size <input type=range id=qrSize min=8 max=30 value=12></label></footer><button id=exit>Menu</button>
-<script src="qrcode.js"></script><script src="peerjs.min.js"></script><script>
-const g=paint.getContext('2d'),m=marks.getContext('2d'),people=new Map(),drops=[]
-let online=false
-function reset(){g.fillStyle='#111214';g.fillRect(0,0,1920,1080);drops.length=0}
-reset()
-function dot(ctx,x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
-function stamp(x,y,r,c,b){
- let rand=Math.random
- if(b!==2){let h=g.createRadialGradient(x,y,0,x,y,r);h.addColorStop(0,c+(b?'ff':'88'));h.addColorStop(b?.84:.38,c+(b?'fe':'39'));h.addColorStop(1,c+'00');g.fillStyle=h;g.fillRect(x-r,y-r,r*2,r*2)}
- for(let i=0;i<(b===2?38:b?5:65);i++){let a=rand()*6.283,d=r*rand()*(b===2?1.65:1.08);dot(g,x+Math.cos(a)*d,y+Math.sin(a)*d,rand()**4*r*(b===2?.13:.025)+.45,c+(b===2?'dd':'88'))}
-}
-function update(o,t){
- let x=o.x*1920,y=o.y*1080
- if(o.p&&o.visible!==false&&t-o.last<400){
- const power=o.power??1
- g.globalAlpha=power**1.6
- const width=o.r*(.45+.55*power)
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Spray wall</title>
+  <meta name="description" content="A shared graffiti wall for a big screen. Scan the code and your phone becomes the spray can.">
+  <meta name="theme-color" content="#1d1f24">
+  <link rel="icon" href="favicon.svg">
+  <link rel="preload" href="fonts/barlow-semi-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/wall.css">
+  <script src="vendor/qrcode.js" defer></script>
+  <script src="vendor/peerjs.min.js" defer></script>
+  <script src="js/wall.js" type="module"></script>
+</head>
+<body class="inviting">
+  <!-- Bottom to top: paint, the invitation lettering, brick relief, live cursors. -->
+  <canvas id="paint" width="1920" height="1080"></canvas>
+  <canvas id="invitation" width="1920" height="1080"></canvas>
+  <canvas id="bricks" width="1920" height="1080"></canvas>
+  <canvas id="marks" width="1920" height="1080"></canvas>
 
- if(!o.prev){o.ax=x;o.ay=y}
- let n=o.prev?Math.max(1,Math.ceil(Math.hypot(x-o.ax,y-o.ay)/Math.max(2,width*.22))):1
- for(let i=1;i<=n;i++)stamp(x+(o.ax-x)*(1-i/n),y+(o.ay-y)*(1-i/n),width,o.c,o.b)
- g.globalAlpha=1
- if(power>.55&&o.prev&&Math.hypot(x-o.ax,y-o.ay)<4&&Math.random()<.045)drops.push({x:x+(Math.random()-.5)*o.r,y,c:o.c,v:1+Math.random()*3,r:Math.min(5,o.r*.06),life:18+Math.random()*50})
- o.prev=true
- }else o.prev=false
- o.ax=x;o.ay=y
-}
-function frame(){
- let t=performance.now();m.clearRect(0,0,1920,1080)
- for(let o of people.values())if(o.c)update(o,t)
- for(let i=drops.length-1;i>=0;i--){let d=drops[i];g.fillStyle=d.c;g.fillRect(d.x-d.r/2,d.y,d.r,d.v+1);d.y+=d.v;dot(g,d.x,d.y,d.r,d.c);d.v*=.98;if(--d.life<0)drops.splice(i,1)}
- for(let o of people.values())if(o.c&&o.visible!==false&&t-o.last<2400){m.strokeStyle=o.c;m.lineWidth=3;m.beginPath();m.arc(o.ax,o.ay,o.r,0,7);m.stroke();dot(m,o.ax,o.ay,4,o.c);if(o.id){m.fillStyle=o.c;m.font='bold 24px Arial';m.fillText('#'+o.id,o.ax+10,o.ay-10)}}
- requestAnimationFrame(frame)}
-frame()
-function count(){
- players.classList.toggle('live',online)
- players.textContent=online?people.size+' online':'Reconnecting…'
- if(online)pair.textContent='SCAN TO JOIN'
-}
-qrSize.oninput=()=>panel.style.setProperty('--qr',qrSize.value+'vw')
+  <main id="intro">
+    <h1>Grab a can</h1>
+    <p>Scan the code. Your phone becomes the spray can.</p>
+  </main>
 
-let peer=new Peer('spray-'+crypto.randomUUID()),seq=0
-peer.on('open',id=>{
- online=true;count()
- let q=qrcode(0,'M');const url=location.origin+'/can.html#'+id;q.addData(url);copyLink.hidden=false;copyLink.onclick=async()=>{try{await navigator.clipboard.writeText(url);copyLink.textContent='Copied';setTimeout(()=>copyLink.textContent='Copy phone link',1500)}catch{copyLink.textContent='Scan QR instead'}};q.make()
- code.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(q.createSvgTag({cellSize:8,margin:32}));code.hidden=false
-})
-peer.on('disconnected',()=>{online=false;count();setTimeout(()=>{if(!peer.destroyed&&peer.disconnected)peer.reconnect()},1700)})
-peer.on('error',e=>{pair.textContent='Pairing unavailable. Reload to retry.'})
-peer.on('connection',link=>{
- let id=++seq
- link.on('open',()=>{if(people.size>=16)return link.close();people.set(id,{id,x:.5,y:.5,c:'#cdff38',r:20,b:0,p:false,last:performance.now()});link.send({id});count()})
- link.on('data',a=>{
- if(!people.has(id)||!a)return
- let {x,y,c,r,b,p}=a
- if([x,y,r].every(Number.isFinite)&&x>=0&&x<=1&&y>=0&&y<=1&&r>=4&&r<=155&&typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)&&[0,1,2].includes(b)) {
-   const o=people.get(id),now=performance.now()
-   const power=Number.isFinite(a.power)?Math.min(1,Math.max(0,a.power)):1
-   Object.assign(o,{x,y,c,r,b,p:!!p&&power>0,visible:a.visible!==false,power,last:now})
-   if(!o.p||!o.prev)update(o,now)
- }
- })
- function leave(){people.delete(id);count()}
- link.on('close',leave);link.on('error',leave)
-})
-join.onclick=()=>{panel.hidden=!panel.hidden;join.textContent=panel.hidden?'Show QR · Q':'Hide QR · Q'}
-save.onclick=()=>{let a=document.createElement('a');a.download='Wall-'+Date.now()+'.png';a.href=paint.toDataURL();a.click()}
-wipe.onclick=()=>{if(confirm('Clear the entire wall?'))reset()}
-full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-hide.onclick=exit.onclick=()=>document.body.classList.toggle('clean')
-onkeydown=e=>{
- if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
- if(e.key.toLowerCase()==='h')hide.click()
- if(e.key.toLowerCase()==='q')join.click()
-}
-</script></html>
+  <aside id="panel" aria-label="Join the wall">
+    <img id="code" alt="QR code that opens the spray can on your phone" hidden>
+    <strong id="pair" role="status">Creating room…</strong>
+    <ul id="players" aria-label="Painters" hidden></ul>
+  </aside>
 
+  <div id="tools" role="toolbar" aria-label="Wall controls">
+    <button id="join">Hide QR <kbd>Q</kbd></button>
+    <label>QR size <input type="range" id="qrSize" min="8" max="30" value="12"></label>
+    <button id="copyLink" hidden>Copy phone link</button>
+    <button id="save">Save PNG</button>
+    <button id="wipe">Clear wall</button>
+    <button id="full">Fullscreen</button>
+    <button id="hide">Hide controls <kbd>H</kbd></button>
+  </div>
+  <button id="exit">Show controls</button>
+
+  <dialog id="confirmWipe" aria-labelledby="wipeTitle">
+    <form method="dialog">
+      <h2 id="wipeTitle">Clear the whole wall?</h2>
+      <p>Everyone's paint goes. Save a PNG first if you want to keep it.</p>
+      <div>
+        <button value="cancel" autofocus>Keep painting</button>
+        <button value="clear" class="danger">Clear wall</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
