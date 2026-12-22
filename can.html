@@ -56,7 +56,7 @@ const clamp=x=>Math.min(1,Math.max(0,x))
 function move(e){if(e.pointerId!==pointer)return;if(!aim){let d=pad.getBoundingClientRect();a.x=clamp((e.clientX-d.left)/d.width);a.y=clamp((e.clientY-d.top)/d.height)}send()}
 pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);audio();if(vol&&!muted)vol.gain.value=.065;a.p=true;pad.classList.add('down');move(e)}
 pad.onpointermove=move;pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=stop;window.onblur=stop;document.onvisibilitychange=stop
-function setAim(v){stop();aim=v;base=null;finger.classList.toggle('active',!v);gyro.classList.toggle('active',v);label.textContent=v?'Hold to paint':'Drag to paint';hint.textContent=v?'Aim the back of your phone at the wall. Turn your wrist to move.':'Drag across the pad to paint'}
+function setAim(v){stop();aim=v;base=null;finger.classList.toggle('active',!v);gyro.classList.toggle('active',v);label.textContent=v?'Hold to spray':'Drag to paint';hint.textContent=v?'Aim the back of your phone at the wall. Turn your wrist to move.':'Drag across the pad to paint'}
 finger.onclick=()=>setAim(false);center.onclick=()=>{base=null;a.x=a.y=.5;send()}
 
 gyro.onclick=async()=>{
