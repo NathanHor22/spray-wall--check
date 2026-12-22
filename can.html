@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>SPRAY / Can</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Controller</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{margin:auto;background:#101113;color:white;font:14px Arial,"PingFang SC";max-width:520px;padding:18px;display:flex;flex-direction:column;gap:14px;height:100dvh;min-height:500px;--ink:#cdff38}
@@ -7,7 +7,7 @@ button{border:0;background:#26282c;color:white;border-radius:24px;font-weight:bo
 .active{background:white;color:black}#colors>*{width:10%;aspect-ratio:1;border-radius:50%;padding:0;border:2px solid #ffffff33}#colors .sel{outline:2px solid white;outline-offset:3px}input[type=color]{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}input::-webkit-color-swatch{opacity:0}
 #pad{flex:1;touch-action:none;position:relative;overflow:hidden;background:radial-gradient(circle,#ffffff18 1px,transparent 1.4px) 0 0/18px 18px,#1e2023;display:grid;place-content:center;border-radius:26px;border:2px solid var(--ink);text-align:center;font-size:21px;font-weight:bold}#pad.down{box-shadow:inset 0 0 60px var(--ink)}#cursor{position:absolute;width:32px;height:32px;border:2px solid var(--ink);border-radius:50%;transform:translate(-50%,-50%);left:50%;top:50%}#hint{text-align:center;color:#ccc;font-size:13px}input[type=range]{flex:1;accent-color:var(--ink)}
 </style>
-<div id="gate" style="position:fixed;inset:0;background:#101113;z-index:2;display:grid;place-items:center;text-align:center"><div><b style="font-size:58px">SPRAY.</b><p>Tap to enable sound, then choose your controls.</p><button id="startAudio" style="width:220px;background:#cdff38;color:black;font-size:18px">Start</button></div></div><header><b>SPRAY.</b><span id=state>Connecting…</span><button id="sound" style="flex:none;padding:10px">Sound on</button></header>
+<div id="gate" style="position:fixed;inset:0;background:#101113;z-index:2;display:grid;place-items:center;text-align:center"><div><p>Tap to enable sound, then choose your controls.</p><button id="startAudio" style="width:220px;background:#cdff38;color:black;font-size:18px">Start</button></div></div><header><span id=state>Connecting…</span><button id="sound" style="flex:none;padding:10px">Sound on</button></header>
 <section><button id=finger class=active>Touch</button><button id=gyro>Motion</button><button id=center>Recenter</button></section>
 <div id=hint>Drag across the pad to paint</div>
 <div id=pad><span id=label>Drag to paint</span><i id=cursor></i></div>
@@ -56,7 +56,7 @@ const clamp=x=>Math.min(1,Math.max(0,x))
 function move(e){if(e.pointerId!==pointer)return;if(!aim){let d=pad.getBoundingClientRect();a.x=clamp((e.clientX-d.left)/d.width);a.y=clamp((e.clientY-d.top)/d.height)}send()}
 pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);audio();if(vol&&!muted)vol.gain.value=.065;a.p=true;pad.classList.add('down');move(e)}
 pad.onpointermove=move;pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=stop;window.onblur=stop;document.onvisibilitychange=stop
-function setAim(v){stop();aim=v;base=null;finger.classList.toggle('active',!v);gyro.classList.toggle('active',v);label.textContent=v?'Hold to spray':'Drag to paint';hint.textContent=v?'Aim the back of your phone at the wall. Turn your wrist to move.':'Drag across the pad to paint'}
+function setAim(v){stop();aim=v;base=null;finger.classList.toggle('active',!v);gyro.classList.toggle('active',v);label.textContent=v?'Hold to paint':'Drag to paint';hint.textContent=v?'Aim the back of your phone at the wall. Turn your wrist to move.':'Drag across the pad to paint'}
 finger.onclick=()=>setAim(false);center.onclick=()=>{base=null;a.x=a.y=.5;send()}
 
 gyro.onclick=async()=>{

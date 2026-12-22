@@ -1,15 +1,15 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SPRAY / Wall</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Wall</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111214;color:white;font:14px Arial,"Microsoft YaHei";overflow:hidden}canvas,#marks{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#marks{pointer-events:none}header,footer{position:absolute;left:3%;right:3%;display:flex;align-items:center;gap:12px}header{top:4%}footer{bottom:4%}b{font:italic 1000 26px Arial;letter-spacing:-2px;color:#cdff38}small{color:#a6a8ab;letter-spacing:2px}button{cursor:pointer;color:white;background:#27282c;padding:12px 18px;border:none;border-radius:24px;font-weight:bold}button:hover,.on{background:#cdff38;color:#111}aside{position:absolute;right:8%;top:50%;transform:translateY(-50%);width:min(350px,36vw,55vh);background:#202125;border:1px solid #404144;border-radius:26px;padding:22px;text-align:center;box-shadow:0 18px 70px #0006}img{width:min(100%,30vh);background:white;border-radius:12px;display:block;margin:16px auto}h2{margin:0 0 14px}p{line-height:1.6;color:#bbb;margin:10px 0 0;font-size:13px}#status{margin-right:auto}#hide{margin-left:auto}input{accent-color:#cdff38}#palette{border:0;width:36px;height:36px;background:none}body.clean :is(header,footer,aside){display:none}#exit{display:none;position:absolute;right:10px;bottom:10px;opacity:.15}.clean #exit{display:block}#exit:hover{opacity:1}
-</style>
+*{box-sizing:border-box}body{margin:0;background:#111214;color:white;font:14px Arial,"Microsoft YaHei";overflow:hidden}canvas,#marks{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#marks{pointer-events:none}header,footer{position:absolute;left:3%;right:3%;display:flex;align-items:center;gap:12px}header{top:4%}footer{bottom:4%}b{font:italic 1000 26px Arial;letter-spacing:-2px;color:#cdff38}small{color:#a6a8ab;letter-spacing:2px}button{cursor:pointer;color:white;background:#27282c;padding:12px 18px;border:none;border-radius:24px;font-weight:bold}button:hover,.on{background:#cdff38;color:#111}aside{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,88vw,55vh);background:#202125;border:1px solid #404144;border-radius:26px;padding:22px;text-align:center;box-shadow:0 18px 70px #0006}img{width:min(100%,30vh);background:white;border-radius:12px;display:block;margin:16px auto}h2{margin:0 0 14px}p{line-height:1.6;color:#bbb;margin:10px 0 0;font-size:13px}#status{margin-right:auto}#hide{margin-left:auto}input{accent-color:#cdff38}#palette{border:0;width:36px;height:36px;background:none}body.clean :is(header,footer,aside){display:none}#exit{display:none;position:absolute;right:10px;bottom:10px;opacity:.15}.clean #exit{display:block}#exit:hover{opacity:1}
+canvas{pointer-events:none}.clean #exit{opacity:0}.clean #exit:hover,.clean #exit:focus{opacity:1}header{flex-wrap:wrap}</style>
 <canvas id=paint width=1920 height=1080></canvas><canvas id=marks width=1920 height=1080></canvas>
-<header><b>SPRAY.</b><small>WALL / 01</small><span id=status>Connecting…</span><button id=join>Pair phone</button><button id=save>Save PNG</button><button id=wipe>Clear</button><button id=full>Fullscreen ↗</button></header>
-<aside id=panel><h2>Scan to spray</h2><a id="controller" target="_blank" rel="noopener" aria-label="Open controller"><img id="code" hidden></a><strong id="pair">Creating a room…</strong><p>Open in Safari. Choose Motion or Touch on your phone.</p></aside>
-<footer><input id=palette type=color value="#cdff38"><input id=size type=range min=6 max=145 value=48><button id=brush>Mist</button><button id=hide>Hide controls · H</button></footer><button id=exit>Menu</button>
+<header><span id=status>Connecting…</span><button id=join>Pair phone</button><button id=save>Save PNG</button><button id=wipe>Clear</button><button id=full>Fullscreen ↗</button></header>
+<aside id=panel><h2>Pair your phone</h2><img id="code" hidden><strong id="pair">Creating a room…</strong><p>Choose Motion or Touch on your phone. Press H on the computer to show the menu.</p></aside>
+<footer><button id=hide>Hide controls · H</button></footer><button id=exit>Menu</button>
 <script src="qrcode.js"></script><script src="peerjs.min.js"></script><script>
-const g=paint.getContext('2d'),m=marks.getContext('2d'),people=new Map(),names=['Mist','Solid','Splatter'],drops=[]
-let empty=true,online=false,mode=0
-function reset(){g.fillStyle='#111214';g.fillRect(0,0,1920,1080);drops.length=0;empty=true}
+const g=paint.getContext('2d'),m=marks.getContext('2d'),people=new Map(),drops=[]
+let online=false
+function reset(){g.fillStyle='#111214';g.fillRect(0,0,1920,1080);drops.length=0}
 reset()
 function dot(ctx,x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 function stamp(x,y,r,c,b){
@@ -20,7 +20,7 @@ function stamp(x,y,r,c,b){
 function update(o,t){
  let x=o.x*1920,y=o.y*1080
  if(o.p&&t-o.last<400){
- empty=false
+
  let n=o.prev?Math.max(1,Math.ceil(Math.hypot(x-o.ax,y-o.ay)/Math.max(3,o.r*.22))):1
  for(let i=1;i<=n;i++)stamp(x+(o.ax-x)*(1-i/n),y+(o.ay-y)*(1-i/n),o.r,o.c,o.b)
  if(o.prev&&Math.hypot(x-o.ax,y-o.ay)<4&&Math.random()<.045)drops.push({x:x+(Math.random()-.5)*o.r,y,c:o.c,v:1+Math.random()*3,r:Math.min(5,o.r*.06),life:18+Math.random()*50})
@@ -32,29 +32,22 @@ function frame(){
  let t=performance.now();m.clearRect(0,0,1920,1080)
  for(let o of people.values())if(o.c)update(o,t)
  for(let i=drops.length-1;i>=0;i--){let d=drops[i];g.fillStyle=d.c;g.fillRect(d.x-d.r/2,d.y,d.r,d.v+1);d.y+=d.v;dot(g,d.x,d.y,d.r,d.c);d.v*=.98;if(--d.life<0)drops.splice(i,1)}
- if(empty&&!document.body.className){
- m.fillStyle='#292a2e';for(let i=20;i<1920;i+=40)for(let j=20;j<1080;j+=40)m.fillRect(i,j,2,2)
- m.save();m.scale(1,Math.min(1,innerWidth/innerHeight*0.65));m.translate(130,570);m.rotate(-.09);m.font='italic 1000 246px Arial';m.fillStyle='#f6f6ef';m.fillText('SPRAY',0,0);m.fillStyle='#cdff38';m.fillText('.',840,0)
- let seed=42;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
- for(let i=0;i<7600;i++){let x=rand()*940;dot(m,x,52+Math.sin(x/200)*12+(rand()-.5)*(rand()**4*140+18),rand()*3,'#cdff38')}
- m.restore();m.fillStyle='#eee';m.font='28px Microsoft YaHei';m.fillText('HOLD TO PAINT    /    PHONE OR MOUSE',150,735)
- }
  for(let o of people.values())if(o.c&&t-o.last<2500){m.strokeStyle=o.c;m.lineWidth=3;m.beginPath();m.arc(o.ax,o.ay,o.r,0,7);m.stroke();dot(m,o.ax,o.ay,4,o.c);if(o.id){m.fillStyle=o.c;m.font='bold 24px Arial';m.fillText('#'+o.id,o.ax+10,o.ay-10)}}
  requestAnimationFrame(frame)}
 frame()
-function count(){document.getElementById('status').textContent=online?'●  '+(people.size-Number(people.has(0)))+' connected':'Reconnecting…'}
+function count(){document.getElementById('status').textContent=online?'●  '+people.size+' connected':'Reconnecting…'}
 
 let peer=new Peer('spray-'+crypto.randomUUID()),seq=0
 peer.on('open',id=>{
  online=true;count()
- let q=qrcode(0,'M');controller.href=location.origin+'/can.html#'+id;q.addData(controller.href);q.make()
+ let q=qrcode(0,'M');q.addData(location.origin+'/can.html#'+id);q.make()
  code.src=q.createDataURL(7,28);code.hidden=false;pair.textContent='Scan with your iPhone camera'
 })
 peer.on('disconnected',()=>{online=false;count();setTimeout(()=>{if(!peer.destroyed&&peer.disconnected)peer.reconnect()},1700)})
 peer.on('error',e=>{pair.textContent='Pairing unavailable. Reload to retry.'})
 peer.on('connection',link=>{
  let id=++seq
- link.on('open',()=>{if(people.size>16)return link.close();people.set(id,{id});link.send({id});panel.hidden=true;count()})
+ link.on('open',()=>{if(people.size>=16)return link.close();people.set(id,{id});link.send({id});panel.hidden=true;document.body.classList.add('clean');count()})
  link.on('data',a=>{
  if(!people.has(id)||!a)return
  let {x,y,c,r,b,p}=a
@@ -63,13 +56,8 @@ peer.on('connection',link=>{
  function leave(){people.delete(id);count()}
  link.on('close',leave);link.on('error',leave)
 })
-function mouse(e){people.set(0,Object.assign(people.get(0)||{},{x:e.clientX/innerWidth,y:e.clientY/innerHeight,r:+size.value,c:palette.value,b:mode,p:!!e.buttons,last:performance.now()}))}
-paint.onpointerdown=e=>{paint.setPointerCapture(e.pointerId);panel.hidden=true;mouse(e)};paint.onpointermove=paint.onpointerup=mouse
-setInterval(()=>{let o=people.get(0);if(o?.p&&document.hasFocus())o.last=performance.now()},100)
-paint.onlostpointercapture=window.onblur=()=>people.delete(0)
-brush.onclick=()=>brush.textContent=names[mode=(mode+1)%3]
 join.onclick=()=>panel.hidden=!panel.hidden
-save.onclick=()=>{let a=document.createElement('a');a.download='Spray-'+Date.now()+'.png';a.href=paint.toDataURL();a.click()}
+save.onclick=()=>{let a=document.createElement('a');a.download='Wall-'+Date.now()+'.png';a.href=paint.toDataURL();a.click()}
 wipe.onclick=()=>{if(confirm('Clear the entire wall?'))reset()}
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 hide.onclick=exit.onclick=()=>document.body.classList.toggle('clean')
